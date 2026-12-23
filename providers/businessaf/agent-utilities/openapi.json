@@ -1,0 +1,1475 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Business AF Agent Utilities",
+    "version": "0.9.0-candidate",
+    "description": "Eight pay-per-call checks for AI workflows. Reconcile invoice totals, clean duplicate records, validate JSON, inspect files and verify exact decimals. Independently reconcile finalized Base USDC transfer receipts. Each result includes a pass flag and issues. Status live. Draft source-generated registry snapshot; live Solana settlement is NOT enabled or verified. Replace with production OpenAPI before PR.",
+    "contact": {
+      "email": "businessaf.services@gmail.com",
+      "url": "https://business-af-agent-utilities.risskit20.workers.dev"
+    },
+    "x-guidance": "For autonomous-payment reconciliation, check /receipt/status for provider availability and /receipt/probe for a real fixed public reference transfer; choose reconcile-usdc-payments in /agent/match. Start at GET /agent/match for task selection and a budget estimate. POST /preflight/{id} with the same JSON, without a payment signature, to check input acceptance for free. For 4–25 invoices use batch to flag repeated references and arithmetic errors for $0.10 total. For 1–3, use invoice per item. GET /plan/invoices?count=26&budget_cents=100 gives a free price breakdown and low-budget flag. Only spend within an authorized cap. For a single arithmetic operation use math. Use clean to return trimmed, deduplicated rows, data to report field and ID errors without changes, schema for nested JSON constraints and file for small file structure checks. Inspect GET /demo/{id} and GET /quote/{id} free. Send JSON to POST /v1/{id} only with authorization for the quoted amount. A completed check costs the same when errors are found. Inspect result.passed and result.issues. No confidential data during this pilot."
+  },
+  "servers": [
+    {
+      "url": "https://business-af-agent-utilities.risskit20.workers.dev"
+    }
+  ],
+  "paths": {
+    "/v1/receipt": {
+      "post": {
+        "operationId": "validate_receipt",
+        "summary": "ReceiptVerify AF",
+        "description": "Independently reconcile 1–5 finalized Base native-USDC transfers against expected payer, recipient, amount and optional log index. Get on-chain evidence and explicit mismatch flags. No signing, custody or transaction submission. Unavailable or unfinalized receipts are rejected without settlement. 1–5 distinct Base transaction hashes. Exact native USDC payer, recipient and positive integer base units. Optional log_index disambiguates. Finalized evidence only. Unknown/unfinalized or unavailable evidence yields an error without settlement. No private keys. Does not prove service delivery or x402 identity. Maximum JSON body 400000 bytes. USDC on Base or Solana via x402 v2.",
+        "tags": [
+          "Validation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "payments"
+                ],
+                "properties": {
+                  "payments": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "tx_hash",
+                        "payer",
+                        "recipient",
+                        "amount_base_units"
+                      ],
+                      "properties": {
+                        "tx_hash": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{64}$"
+                        },
+                        "payer": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{40}$"
+                        },
+                        "recipient": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{40}$"
+                        },
+                        "amount_base_units": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,23}$",
+                          "description": "Integer native USDC micro-units; 1000000 = 1 USDC."
+                        },
+                        "log_index": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647,
+                          "description": "Optional exact ERC-20 log index; required to disambiguate multiple identical transfer logs."
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "payments": [
+                  {
+                    "tx_hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "payer": "0x1111111111111111111111111111111111111111",
+                    "recipient": "0x2222222222222222222222222222222222222222",
+                    "amount_base_units": "10000"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed check. A result with issues is a billable outcome.",
+            "headers": {
+              "Payment-Response": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 settlement receipt for a paid response"
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "tool": "ReceiptVerify AF",
+                  "mode": "live",
+                  "result": {
+                    "passed": true,
+                    "issues": [],
+                    "network": "eip155:8453",
+                    "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+                    "evidence_source": "synthetic_example_not_chain_data",
+                    "finalized_height": "12346",
+                    "finalized_block_hash": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payments": [
+                      {
+                        "tx_hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "passed": true,
+                        "decision": "matched_finalized",
+                        "block_number": "12345",
+                        "block_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                        "block_timestamp": "1797933600",
+                        "expected": {
+                          "payer": "0x1111111111111111111111111111111111111111",
+                          "recipient": "0x2222222222222222222222222222222222222222",
+                          "amount_base_units": "10000"
+                        },
+                        "log_index": 0,
+                        "payer": "0x1111111111111111111111111111111111111111",
+                        "recipient": "0x2222222222222222222222222222222222222222",
+                        "amount_base_units": "10000",
+                        "dedup_key": "eip155:8453:0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0"
+                      }
+                    ],
+                    "scope": "RPC-reported finalized native USDC Transfer events on Base only; verifies exact matched log, not x402 identity, customer identity, service delivery, ownership, sanctions, refunds or duplicate accounting across requests. A single provider is not independent cryptographic proof. Keep tx_hash + log_index as your deduplication key."
+                  }
+                },
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tool",
+                    "mode",
+                    "result"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "passed",
+                        "issues"
+                      ],
+                      "properties": {
+                        "passed": {
+                          "type": "boolean"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input rejected before verification"
+          },
+          "402": {
+            "description": "Payment required",
+            "headers": {
+              "Payment-Required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 challenge"
+              }
+            }
+          },
+          "409": {
+            "description": "Receipts not yet finalized; no settlement"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "x-payment-info": {
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.03"
+          },
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "testnet": false
+        }
+      }
+    },
+    "/v1/batch": {
+      "post": {
+        "operationId": "validate_batch",
+        "summary": "InvoiceBatch AF",
+        "description": "Reconcile 4–25 invoices in one call. Flag repeated vendor/invoice references, line errors and wrong totals before a payment run. One $0.10 fee per batch, down to $0.004 per invoice at 25. Use opaque references. 4–25 invoices, up to 200 lines each and 400 lines total. Use decimal strings with two places for money. Include an optional opaque vendor + invoice ref for exact duplicate checks within this request. Exclude names and payment details. Maximum JSON body 400000 bytes. USDC on Base or Solana via x402 v2.",
+        "tags": [
+          "Validation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "invoices"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "invoices": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 25,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "quantity": {
+                                "type": "string",
+                                "description": "Positive decimal string with up to seven integer and three fractional digits"
+                              },
+                              "unit_price": {
+                                "type": "string",
+                                "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                              },
+                              "expected_line_total": {
+                                "type": "string",
+                                "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                              }
+                            },
+                            "required": [
+                              "quantity",
+                              "unit_price"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 200
+                        },
+                        "discount": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                        },
+                        "tax": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                        },
+                        "shipping": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                        },
+                        "expected_total": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                        },
+                        "ref": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9._-]{1,64}$",
+                          "description": "Optional opaque vendor and invoice identifier. Exact, case-sensitive match inside this batch."
+                        }
+                      },
+                      "required": [
+                        "lines",
+                        "expected_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              "example": {
+                "invoices": [
+                  {
+                    "ref": "A-101",
+                    "lines": [
+                      {
+                        "quantity": "2",
+                        "unit_price": "19.95"
+                      }
+                    ],
+                    "expected_total": "39.90"
+                  },
+                  {
+                    "ref": "A-102",
+                    "lines": [
+                      {
+                        "quantity": "3",
+                        "unit_price": "4.00"
+                      }
+                    ],
+                    "expected_total": "17.00"
+                  },
+                  {
+                    "ref": "B-205",
+                    "lines": [
+                      {
+                        "quantity": "1",
+                        "unit_price": "24.30"
+                      }
+                    ],
+                    "expected_total": "24.30"
+                  },
+                  {
+                    "ref": "A-101",
+                    "lines": [
+                      {
+                        "quantity": "2",
+                        "unit_price": "19.95"
+                      }
+                    ],
+                    "expected_total": "39.90"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed check. A result with issues is a billable outcome.",
+            "headers": {
+              "Payment-Response": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 settlement receipt for a paid response"
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "tool": "InvoiceBatch AF",
+                  "mode": "live",
+                  "result": {
+                    "passed": false,
+                    "issues": [
+                      {
+                        "invoice": 2,
+                        "issue": "invoice_total_mismatch",
+                        "computed": "12.00",
+                        "expected": "17.00"
+                      },
+                      {
+                        "invoice": 4,
+                        "first_invoice": 1,
+                        "issue": "repeated_reference"
+                      }
+                    ],
+                    "invoices_checked": 4,
+                    "lines_checked": 4,
+                    "invoices_with_math_errors": 1,
+                    "refs_checked": 4,
+                    "repeated_refs": 1,
+                    "review": [
+                      1,
+                      2,
+                      4
+                    ],
+                    "items": [
+                      {
+                        "invoice": 1,
+                        "passed": false,
+                        "computed_total": "39.90",
+                        "expected_total": "39.90",
+                        "difference": "0.00",
+                        "ref": "A-101"
+                      },
+                      {
+                        "invoice": 2,
+                        "passed": false,
+                        "computed_total": "12.00",
+                        "expected_total": "17.00",
+                        "difference": "-5.00",
+                        "ref": "A-102"
+                      },
+                      {
+                        "invoice": 3,
+                        "passed": true,
+                        "computed_total": "24.30",
+                        "expected_total": "24.30",
+                        "difference": "0.00",
+                        "ref": "B-205"
+                      },
+                      {
+                        "invoice": 4,
+                        "passed": false,
+                        "computed_total": "39.90",
+                        "expected_total": "39.90",
+                        "difference": "0.00",
+                        "ref": "A-101"
+                      }
+                    ],
+                    "scope": "Arithmetic and exact reference matches within this request only. Review flags before acting. Tax and shipping are supplied. No prior payment history checked."
+                  }
+                },
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tool",
+                    "mode",
+                    "result"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "passed",
+                        "issues"
+                      ],
+                      "properties": {
+                        "passed": {
+                          "type": "boolean"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input rejected before verification"
+          },
+          "402": {
+            "description": "Payment required",
+            "headers": {
+              "Payment-Required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 challenge"
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "x-payment-info": {
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.10"
+          },
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "testnet": false
+        }
+      }
+    },
+    "/v1/invoice": {
+      "post": {
+        "operationId": "validate_invoice",
+        "summary": "InvoiceCheck AF",
+        "description": "Recalculate up to 200 invoice line totals, subtotal, supplied discount, tax and shipping; detect discrepancies with exact two-decimal arithmetic. No tax rate verification. 1–200 lines. Use positive quantity strings with up to three decimal places and nonnegative money strings with two decimal places. Each line rounds half up. Supply any tax, discount and shipping amounts. No tax rate verification. Maximum JSON body 400000 bytes. USDC on Base or Solana via x402 v2.",
+        "tags": [
+          "Validation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "quantity": {
+                          "type": "string",
+                          "description": "Positive decimal string with up to seven integer and three fractional digits"
+                        },
+                        "unit_price": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                        },
+                        "expected_line_total": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                        }
+                      },
+                      "required": [
+                        "quantity",
+                        "unit_price"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  },
+                  "discount": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                  },
+                  "tax": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                  },
+                  "shipping": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                  },
+                  "expected_total": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,9})[.][0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "lines",
+                  "expected_total"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "lines": [
+                  {
+                    "quantity": "2",
+                    "unit_price": "19.95",
+                    "expected_line_total": "39.90"
+                  }
+                ],
+                "discount": "5.00",
+                "tax": "2.79",
+                "shipping": "4.00",
+                "expected_total": "41.69"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed check. A result with issues is a billable outcome.",
+            "headers": {
+              "Payment-Response": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 settlement receipt for a paid response"
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "tool": "InvoiceCheck AF",
+                  "mode": "live",
+                  "result": {
+                    "passed": true,
+                    "issues": [],
+                    "lines": [
+                      {
+                        "line": 1,
+                        "computed": "39.90"
+                      }
+                    ],
+                    "subtotal": "39.90",
+                    "discount": "5.00",
+                    "tax": "2.79",
+                    "shipping": "4.00",
+                    "computed_total": "41.69",
+                    "expected_total": "41.69",
+                    "difference": "0.00",
+                    "scope": "USD-style two-decimal arithmetic; each positive line rounded half up to cents. Tax, discount and shipping are supplied amounts, not independently verified. Not a tax or accounting audit."
+                  }
+                },
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tool",
+                    "mode",
+                    "result"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "passed",
+                        "issues"
+                      ],
+                      "properties": {
+                        "passed": {
+                          "type": "boolean"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input rejected before verification"
+          },
+          "402": {
+            "description": "Payment required",
+            "headers": {
+              "Payment-Required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 challenge"
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "x-payment-info": {
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.03"
+          },
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "testnet": false
+        }
+      }
+    },
+    "/v1/clean": {
+      "post": {
+        "operationId": "validate_clean",
+        "summary": "CleanData AF",
+        "description": "Trim top-level string whitespace and remove exact duplicate JSON records, retaining conflicting IDs for review. Up to 200 records; no invented corrections. 1–200 objects, up to 50 fields each. Trims top-level strings and removes exact duplicates by default. Conflicting IDs stay in the output. Use strings for large IDs. Maximum JSON body 400000 bytes. USDC on Base or Solana via x402 v2.",
+        "tags": [
+          "Validation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 50
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  },
+                  "trim_strings": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "deduplicate": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "unique_key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rows"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "rows": [
+                  {
+                    "id": 101,
+                    "name": " Garden "
+                  },
+                  {
+                    "id": 101,
+                    "name": "Garden"
+                  },
+                  {
+                    "id": 102,
+                    "name": "Shop"
+                  }
+                ],
+                "unique_key": "id"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed check. A result with issues is a billable outcome.",
+            "headers": {
+              "Payment-Response": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 settlement receipt for a paid response"
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "tool": "CleanData AF",
+                  "mode": "live",
+                  "result": {
+                    "passed": true,
+                    "issues": [],
+                    "rows": [
+                      {
+                        "id": 101,
+                        "name": "Garden"
+                      },
+                      {
+                        "id": 102,
+                        "name": "Shop"
+                      }
+                    ],
+                    "input_count": 3,
+                    "output_count": 2,
+                    "exact_duplicates_removed": 1,
+                    "strings_trimmed": 1,
+                    "scope": "Top-level string whitespace trimming and exact duplicate removal only. Conflicting key records are retained and reported. No inferred corrections."
+                  }
+                },
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tool",
+                    "mode",
+                    "result"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "passed",
+                        "issues"
+                      ],
+                      "properties": {
+                        "passed": {
+                          "type": "boolean"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input rejected before verification"
+          },
+          "402": {
+            "description": "Payment required",
+            "headers": {
+              "Payment-Required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 challenge"
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "x-payment-info": {
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.02"
+          },
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "testnet": false
+        }
+      }
+    },
+    "/v1/schema": {
+      "post": {
+        "operationId": "validate_schema",
+        "summary": "SchemaCheck AF",
+        "description": "Check generated JSON against a bounded schema subset: types, required fields, nested properties, arrays, enums and numeric/string bounds. Unsupported keywords rejected; no external schema references. Use type at each node. Supports properties, required, additionalProperties (boolean), items, enum, minLength, maxLength, minimum, maximum, minItems and maxItems. Up to 150 schema nodes at depth 8. No external references. Maximum JSON body 400000 bytes. USDC on Base or Solana via x402 v2.",
+        "tags": [
+          "Validation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "schema": {
+                    "type": "object"
+                  },
+                  "data": {}
+                },
+                "required": [
+                  "schema",
+                  "data"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                },
+                "data": {
+                  "quantity": 12
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed check. A result with issues is a billable outcome.",
+            "headers": {
+              "Payment-Response": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 settlement receipt for a paid response"
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "tool": "SchemaCheck AF",
+                  "mode": "live",
+                  "result": {
+                    "passed": true,
+                    "issues": [],
+                    "issue_count": 0,
+                    "nodes_checked": 2,
+                    "scope": "Bounded JSON Schema subset only; unsupported keywords are rejected. No references, regex, external fetches or factual verification."
+                  }
+                },
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tool",
+                    "mode",
+                    "result"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "passed",
+                        "issues"
+                      ],
+                      "properties": {
+                        "passed": {
+                          "type": "boolean"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input rejected before verification"
+          },
+          "402": {
+            "description": "Payment required",
+            "headers": {
+              "Payment-Required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 challenge"
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "x-payment-info": {
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          },
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "testnet": false
+        }
+      }
+    },
+    "/v1/file": {
+      "post": {
+        "operationId": "validate_file",
+        "summary": "FileCheck AF",
+        "description": "Screen file integrity and basic structure before processing or handing off an attachment. Returns format, byte count, SHA-256 fingerprint and specific structural issues for supported JSON, TXT, PDF, PNG, ZIP, OOXML, 3MF and binary STL; max 256 KiB. Not a malware scan or printability guarantee. 1–262,144 bytes encoded as standard base64. Supports JSON, TXT, PNG, PDF, ZIP, DOCX, XLSX, PPTX, 3MF and binary STL. Structural checks only. No malware or printability assessment. Maximum JSON body 400000 bytes. USDC on Base or Solana via x402 v2.",
+        "tags": [
+          "Validation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "txt",
+                      "pdf",
+                      "png",
+                      "zip",
+                      "xlsx",
+                      "docx",
+                      "pptx",
+                      "3mf",
+                      "stl"
+                    ]
+                  },
+                  "content_base64": {
+                    "type": "string",
+                    "description": "Standard base64 string. Maximum 262144 decoded bytes."
+                  }
+                },
+                "required": [
+                  "format",
+                  "content_base64"
+                ]
+              },
+              "example": {
+                "format": "json",
+                "content_base64": "eyJvayI6dHJ1ZX0="
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed check. A result with issues is a billable outcome.",
+            "headers": {
+              "Payment-Response": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 settlement receipt for a paid response"
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "tool": "FileCheck AF",
+                  "mode": "live",
+                  "result": {
+                    "passed": true,
+                    "issues": [],
+                    "format": "json",
+                    "bytes": 11,
+                    "sha256": "4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93",
+                    "checks": [
+                      "UTF-8 decoding",
+                      "JSON parse"
+                    ],
+                    "scope": "Structural screening only. No malware scan, decompression, CRC verification, semantic verification, full render or guarantee of printability."
+                  }
+                },
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tool",
+                    "mode",
+                    "result"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "passed",
+                        "issues"
+                      ],
+                      "properties": {
+                        "passed": {
+                          "type": "boolean"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input rejected before verification"
+          },
+          "402": {
+            "description": "Payment required",
+            "headers": {
+              "Payment-Required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 challenge"
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "x-payment-info": {
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.05"
+          },
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "testnet": false
+        }
+      }
+    },
+    "/v1/math": {
+      "post": {
+        "operationId": "validate_math",
+        "summary": "MathCheck AF",
+        "description": "Verify an invoice total, spreadsheet sum, quoted difference or product with exact decimal arithmetic instead of floating-point estimates. Return computed value, expected value, discrepancy and pass/fail; decimal strings, up to six decimal places. Use decimal strings with up to 15 integer and 6 fractional digits. Sum 1–200 values. Difference and product each take two values. Products must fit six fractional digits. Maximum JSON body 400000 bytes. USDC on Base or Solana via x402 v2.",
+        "tags": [
+          "Validation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operation": {
+                    "type": "string",
+                    "enum": [
+                      "sum",
+                      "difference",
+                      "product"
+                    ]
+                  },
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  },
+                  "expected": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "operation",
+                  "values",
+                  "expected"
+                ]
+              },
+              "example": {
+                "operation": "sum",
+                "values": [
+                  "19.99",
+                  "5.25",
+                  "1.26"
+                ],
+                "expected": "26.50"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed check. A result with issues is a billable outcome.",
+            "headers": {
+              "Payment-Response": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 settlement receipt for a paid response"
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "tool": "MathCheck AF",
+                  "mode": "live",
+                  "result": {
+                    "passed": true,
+                    "issues": [],
+                    "operation": "sum",
+                    "computed": "26.5",
+                    "expected": "26.5",
+                    "difference": "0",
+                    "scope": "Exact fixed-point calculation; not a tax, accounting or financial audit."
+                  }
+                },
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tool",
+                    "mode",
+                    "result"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "passed",
+                        "issues"
+                      ],
+                      "properties": {
+                        "passed": {
+                          "type": "boolean"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input rejected before verification"
+          },
+          "402": {
+            "description": "Payment required",
+            "headers": {
+              "Payment-Required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 challenge"
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "x-payment-info": {
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.02"
+          },
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "testnet": false
+        }
+      }
+    },
+    "/v1/data": {
+      "post": {
+        "operationId": "validate_data",
+        "summary": "DataCheck AF",
+        "description": "Validate generated JSON records before importing them into a workflow, CRM or spreadsheet. Detect missing fields, type mismatches and duplicate identifiers; returns record-level issues and counts. Does not verify factual accuracy. 1–200 objects with 1–30 required field types. A unique key must reference a declared string, number, integer or boolean field. Returns up to 100 issues. Does not verify factual accuracy. Maximum JSON body 400000 bytes. USDC on Base or Solana via x402 v2.",
+        "tags": [
+          "Validation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  },
+                  "fields": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 30,
+                    "additionalProperties": {
+                      "type": "string",
+                      "enum": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "object",
+                        "array",
+                        "null",
+                        "integer"
+                      ]
+                    }
+                  },
+                  "unique_key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rows",
+                  "fields"
+                ]
+              },
+              "example": {
+                "rows": [
+                  {
+                    "id": 1,
+                    "name": "Sample"
+                  },
+                  {
+                    "id": 1,
+                    "name": 42
+                  }
+                ],
+                "fields": {
+                  "id": "integer",
+                  "name": "string"
+                },
+                "unique_key": "id"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed check. A result with issues is a billable outcome.",
+            "headers": {
+              "Payment-Response": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 settlement receipt for a paid response"
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "tool": "DataCheck AF",
+                  "mode": "live",
+                  "result": {
+                    "passed": false,
+                    "issues": [
+                      {
+                        "row": 2,
+                        "field": "name",
+                        "issue": "type_mismatch",
+                        "expected": "string",
+                        "actual": "number"
+                      },
+                      {
+                        "row": 2,
+                        "field": "id",
+                        "issue": "duplicate"
+                      }
+                    ],
+                    "issue_count": 2,
+                    "rows_checked": 2,
+                    "scope": "Required field/type and optional uniqueness checks only; does not verify truth or origin."
+                  }
+                },
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tool",
+                    "mode",
+                    "result"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "passed",
+                        "issues"
+                      ],
+                      "properties": {
+                        "passed": {
+                          "type": "boolean"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input rejected before verification"
+          },
+          "402": {
+            "description": "Payment required",
+            "headers": {
+              "Payment-Required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64 x402 v2 challenge"
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "x-payment-info": {
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.02"
+          },
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "testnet": false
+        }
+      }
+    }
+  },
+  "x-service-mode": "live"
+}
