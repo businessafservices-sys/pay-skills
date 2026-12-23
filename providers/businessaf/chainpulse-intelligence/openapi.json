@@ -1,0 +1,271 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ChainPulse Intelligence",
+    "version": "0.3.0-candidate",
+    "description": "On-demand Base on-chain observations; limited paid beta, not a trade signal or finality guarantee. Draft source-generated registry snapshot; live Solana settlement is NOT enabled or verified. Replace with production OpenAPI before PR.",
+    "contact": {
+      "email": "businessaf.services@gmail.com"
+    },
+    "x-guidance": "POST /v1/report with JSON hash for one mined Base transaction ($0.02) or POST /v1/batch with JSON hashes array for 2–5 unique hashes ($0.075). Preview status at /v1/preview/{hash}, current head at /v1/head. Confirm live x402 terms before signing. If pending, retry identical signed request, never sign a replacement. 25 new authorization cap per UTC day."
+  },
+  "servers": [
+    {
+      "url": "https://chainpulse-intelligence.risskit20.workers.dev"
+    }
+  ],
+  "paths": {
+    "/v1/report": {
+      "post": {
+        "operationId": "getBaseTransactionReport",
+        "summary": "Decode mined Base transaction evidence",
+        "description": "Returns status, receipt fee components, sender/recipient, observed confirmations and ERC20-style transfer events. Does not assess token safety or finality. Limited beta; do not sign a new payment if pending.",
+        "tags": [
+          "Blockchain"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "hash"
+                ],
+                "properties": {
+                  "hash": {
+                    "type": "string",
+                    "description": "Mined Base transaction hash",
+                    "pattern": "^0x[0-9a-fA-F]{64}$",
+                    "example": "0x0567e2547541348e4e1d38d1f7f493aaf7c08559c33305598c0f4bd595864dfb"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "hash": "0x0567e2547541348e4e1d38d1f7f493aaf7c08559c33305598c0f4bd595864dfb"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "On-chain evidence report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "chain",
+                    "hash",
+                    "status",
+                    "observed_at",
+                    "block",
+                    "gas"
+                  ],
+                  "properties": {
+                    "chain": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "success",
+                        "reverted"
+                      ]
+                    },
+                    "observed_at": {
+                      "type": "string"
+                    },
+                    "block": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "gas": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "erc20_style_transfer_events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Payment awaiting reconciliation; retry identical authorization"
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "402": {
+            "description": "Payment Required"
+          },
+          "503": {
+            "description": "Service unavailable; no report delivered"
+          }
+        },
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.02"
+          },
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ]
+        }
+      }
+    },
+    "/v1/batch": {
+      "post": {
+        "operationId": "getBaseTransactionBatch",
+        "summary": "Decode 2–5 Base transactions together",
+        "description": "Provide two to five unique mined transaction hashes as a JSON array. All must be available before a charge. Limited beta.",
+        "tags": [
+          "Blockchain"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "hashes"
+                ],
+                "properties": {
+                  "hashes": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 5,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "example": [
+                      "0x0567e2547541348e4e1d38d1f7f493aaf7c08559c33305598c0f4bd595864dfb",
+                      "0x4e6bde507046c4ef34f02d10bb11e7a27cb495cb9902062a66a11ee010f3d012"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "hashes": [
+                  "0x0567e2547541348e4e1d38d1f7f493aaf7c08559c33305598c0f4bd595864dfb",
+                  "0x4e6bde507046c4ef34f02d10bb11e7a27cb495cb9902062a66a11ee010f3d012"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "On-chain evidence report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "reports",
+                    "price_usdc"
+                  ],
+                  "properties": {
+                    "reports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "chain",
+                          "hash",
+                          "status",
+                          "observed_at",
+                          "block",
+                          "gas"
+                        ],
+                        "properties": {
+                          "chain": {
+                            "type": "string"
+                          },
+                          "hash": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "success",
+                              "reverted"
+                            ]
+                          },
+                          "observed_at": {
+                            "type": "string"
+                          },
+                          "block": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "gas": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "erc20_style_transfer_events": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": true
+                            }
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "price_usdc": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Payment awaiting reconciliation; retry identical authorization"
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "402": {
+            "description": "Payment Required"
+          },
+          "503": {
+            "description": "Service unavailable; no report delivered"
+          }
+        },
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.075"
+          },
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ]
+        }
+      }
+    }
+  }
+}
